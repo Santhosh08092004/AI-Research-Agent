@@ -1,5 +1,25 @@
 import os
+import litellm
 from crewai import LLM
+
+# ── Patch LiteLLM to strip unsupported parameters for Groq ────────────────
+if hasattr(litellm, "completion"):
+    _orig_litellm_completion = litellm.completion
+
+    def _clean_litellm_completion(*args, **kwargs):
+        messages = kwargs.get("messages")
+        if not messages and len(args) > 1:
+            messages = args[1]
+        if isinstance(messages, list):
+            for msg in messages:
+                if isinstance(msg, dict):
+                    msg.pop("cache_breakpoint", None)
+                    msg.pop("prompt_cache_breakpoint", None)
+        return _orig_litellm_completion(*args, **kwargs)
+
+    litellm.completion = _clean_litellm_completion
+    litellm.drop_params = True
+
 
 def get_llm():
     """
@@ -18,5 +38,6 @@ def get_llm():
         api_key=groq_key,
         temperature=0.3,
     )
+
 
 
