@@ -590,7 +590,10 @@ apiConfigForm.addEventListener("submit", async (e) => {
   apiMsg.style.display = "block";
 
   try {
-    const res = await fetch(cleanUrl + "/health", { signal: AbortSignal.timeout(5000) });
+    const res = await fetch(cleanUrl + "/health", { 
+      headers: { "Bypass-Tunnel-Reminder": "true" },
+      signal: AbortSignal.timeout(5000) 
+    });
     if (res.ok) {
       API = cleanUrl;
       localStorage.setItem("CUSTOM_BACKEND_API", cleanUrl);
@@ -603,7 +606,7 @@ apiConfigForm.addEventListener("submit", async (e) => {
       throw new Error("Received status " + res.status);
     }
   } catch (err) {
-    apiMsg.textContent = "Could not connect to " + cleanUrl + ". Is your server running?";
+    apiMsg.textContent = "Could not connect to " + cleanUrl + ". If using LocalTunnel, open " + cleanUrl + " once in browser and click Continue.";
     apiMsg.className = "auth-msg error";
     apiMsg.style.display = "block";
   }
@@ -614,7 +617,9 @@ syncAuthState();
 
 async function checkHealth() {
   try {
-    const r = await fetch(API + "/health");
+    const r = await fetch(API + "/health", {
+      headers: { "Bypass-Tunnel-Reminder": "true" }
+    });
     if (r.ok) {
       statusEl.classList.add("online");
       const hostLabel = API.replace(/^https?:\/\//, "");
@@ -627,6 +632,7 @@ async function checkHealth() {
 }
 checkHealth();
 setInterval(checkHealth, 15000);
+
 
 
 function addUserMessage(text) {
@@ -725,10 +731,12 @@ async function runResearch() {
       method: "POST",
       headers: { 
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`
+        "Authorization": `Bearer ${token}`,
+        "Bypass-Tunnel-Reminder": "true"
       },
       body: JSON.stringify({ query, user_email: currentUser.email })
     });
+
     if (!r.ok) throw new Error("Request failed");
     const data = await r.json();
     statusMsg.remove();
