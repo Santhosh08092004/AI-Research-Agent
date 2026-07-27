@@ -2,8 +2,12 @@
   publish = "frontend"
   command = "echo 'Static frontend build ready'"
 
+[build.environment]
+  PIP_REQUIREMENTS_PATH = ""
+
 [[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200
+
 
