@@ -1,7 +1,9 @@
 [build]
   publish = "frontend"
+  command = "echo 'Static frontend build ready'"
 
 [[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200
+
