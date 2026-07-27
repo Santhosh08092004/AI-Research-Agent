@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "antigravity-mcp-server": {
+      "command": "python",
+      "args": [
+        "mcp_server/main.py"
+      ]
+    },
+    "supabase": {
+      "type": "http",
+      "url": "https://mcp.supabase.com/mcp?project_ref=emqfpjjbfwdhuejxdtqg"
+    }
+  }
+}

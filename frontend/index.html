@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Know IT Research</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- Supabase JS Client SDK -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --bg: #0b0b0d;
+    --panel: #131317;
+    --panel-2: #1a1a20;
+    --gold: #c9a869;
+    --gold-soft: #e4d4ac;
+    --ivory: #f3efe6;
+    --muted: #8b8a94;
+    --border: #232329;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at 20% 0%, #16151a 0%, var(--bg) 60%);
+    color: var(--ivory);
+    font-family: 'Inter', sans-serif;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    padding: 18px 36px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-weight: 700;
+    font-size: 22px;
+    letter-spacing: 0.5px;
+    margin: 0;
+    color: var(--gold-soft);
+  }
+  header h1 span { color: var(--ivory); font-weight: 500; font-size: 15px; margin-left: 10px; }
+  
+  .header-right { display: flex; align-items: center; gap: 20px; }
+  #status {
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  #status .dot { width: 7px; height: 7px; border-radius: 50%; background: #4b4b55; }
+  #status.online .dot { background: var(--gold); box-shadow: 0 0 6px var(--gold); }
+
+  /* Auth UI Styles */
+  .btn-auth, .btn-signout {
+    background: transparent;
+    border: 1px solid var(--gold);
+    color: var(--gold-soft);
+    padding: 7px 16px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: all 0.2s;
+  }
+  .btn-auth:hover, .btn-signout:hover {
+    background: var(--gold);
+    color: #14140f;
+  }
+  #user-profile { display: none; align-items: center; gap: 12px; }
+  #user-email { font-size: 13px; color: var(--gold-soft); font-weight: 500; }
+
+  /* Modal Overlay */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.75);
+    backdrop-filter: blur(6px);
+    z-index: 1000;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .modal-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 32px;
+    width: 100%; max-width: 400px;
+    box-shadow: 0 16px 36px rgba(0,0,0,0.6);
+  }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+  .modal-tabs { display: flex; gap: 16px; }
+  .modal-tabs button {
+    background: none; border: none; color: var(--muted);
+    font-size: 16px; font-weight: 600; cursor: pointer; padding-bottom: 4px;
+  }
+  .modal-tabs button.active { color: var(--gold-soft); border-bottom: 2px solid var(--gold); }
+  #close-modal { background: none; border: none; color: var(--muted); font-size: 24px; cursor: pointer; }
+  #close-modal:hover { color: var(--ivory); }
+
+  .input-group { margin-bottom: 16px; display: flex; flex-direction: column; gap: 6px; }
+  .input-group label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .input-group input {
+    background: var(--panel-2); border: 1px solid var(--border);
+    color: var(--ivory); padding: 12px 14px; border-radius: 8px; outline: none; font-size: 14px;
+  }
+  .input-group input:focus { border-color: var(--gold); }
+  .btn-submit {
+    width: 100%; background: var(--gold); color: #14140f;
+    border: none; padding: 12px; border-radius: 8px; font-weight: 600; cursor: pointer; margin-top: 8px; font-size: 14px;
+  }
+  .btn-submit:hover { background: var(--gold-soft); }
+  .auth-msg { font-size: 13px; margin: 8px 0; display: none; line-height: 1.4; border-radius: 6px; padding: 8px 10px; }
+  .auth-msg.error { color: #f87171; background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.2); }
+  .auth-msg.success { color: #4ade80; background: rgba(74,222,128,0.1); border: 1px solid rgba(74,222,128,0.2); }
+
+  #thread {
+    flex: 1;
+    overflow-y: auto;
+    padding: 32px 18%;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+  @media (max-width: 900px) { #thread { padding: 24px 6%; } }
+
+  .msg-user {
+    align-self: flex-end;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--ivory);
+    padding: 12px 18px;
+    border-radius: 14px 14px 4px 14px;
+    max-width: 70%;
+    font-size: 14.5px;
+  }
+  .msg-status {
+    align-self: flex-start;
+    color: var(--muted);
+    font-size: 12.5px;
+    letter-spacing: 0.3px;
+    padding-left: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .msg-status .pulse {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--gold);
+    animation: pulse 1.2s infinite ease-in-out;
+  }
+  @keyframes pulse { 0%,100% { opacity: .25; } 50% { opacity: 1; } }
+
+  .result-card {
+    align-self: stretch;
+    background: linear-gradient(180deg, var(--panel) 0%, #101013 100%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 32px;
+    animation: fadeIn .5s ease;
+  }
+  @keyframes fadeIn { from { opacity:0; transform: translateY(6px);} to { opacity:1; transform: translateY(0);} }
+
+  .result-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 24px;
+    color: var(--gold-soft);
+    margin: 0 0 4px 0;
+  }
+  .result-meta { color: var(--muted); font-size: 12.5px; margin-bottom: 22px; }
+
+  .stat-row { display: flex; gap: 14px; margin-bottom: 26px; flex-wrap: wrap; }
+  .stat {
+    flex: 1; min-width: 120px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    text-align: center;
+  }
+  .stat .num { font-family: 'Playfair Display', serif; font-size: 20px; color: var(--gold); }
+  .stat .label { font-size: 11px; color: var(--muted); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.6px; }
+
+  .section-title {
+    font-size: 13px; text-transform: uppercase; letter-spacing: 1px;
+    color: var(--gold); margin: 24px 0 10px 0; border-top: 1px solid var(--border); padding-top: 18px;
+  }
+  .section-title:first-of-type { border-top: none; padding-top: 0; }
+  .body-text { font-size: 14px; line-height: 1.7; color: #d8d6e0; }
+
+  ul.trend-list { margin: 0; padding-left: 18px; color: #d8d6e0; font-size: 14px; line-height: 1.8; }
+
+  .company-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px,1fr)); gap: 16px; }
+  .company-card {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px 20px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .company-card .name { font-weight: 700; color: var(--gold-soft); font-size: 16px; letter-spacing: 0.3px; border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 2px; }
+  .company-card .field-row { font-size: 13px; color: #d8d6e0; line-height: 1.5; display: flex; gap: 6px; }
+  .company-card .field-label { color: var(--gold); font-weight: 600; min-width: 110px; }
+  .company-card .desc-box { font-size: 12.5px; color: #b8b7c4; line-height: 1.5; margin-top: 4px; background: rgba(0,0,0,0.2); padding: 8px 10px; border-radius: 6px; }
+
+  #composer {
+    padding: 18px 18%;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 12px;
+  }
+  @media (max-width: 900px) { #composer { padding: 16px 6%; } }
+  #query {
+    flex: 1;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--ivory);
+    padding: 14px 18px;
+    border-radius: 12px;
+    font-size: 14.5px;
+    outline: none;
+  }
+  #query:focus { border-color: var(--gold); }
+  #send {
+    background: var(--gold);
+    color: #14140f;
+    border: none;
+    padding: 0 26px;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    letter-spacing: 0.3px;
+  }
+  #send:disabled { opacity: 0.5; cursor: not-allowed; }
+  #send:hover:not(:disabled) { background: var(--gold-soft); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Know IT <span>Research Intelligence</span></h1>
+  <div class="header-right">
+    <div id="status"><span class="dot"></span><span id="status-text">Checking backend…</span></div>
+    <div id="auth-controls">
+      <button id="auth-btn" class="btn-auth">Sign In</button>
+      <div id="user-profile">
+        <span id="user-email"></span>
+        <button id="signout-btn" class="btn-signout">Sign Out</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div id="thread"></div>
+
+<div id="composer">
+  <input id="query" type="text" placeholder="Research a market or set of companies…" />
+  <button id="send">Research</button>
+</div>
+
+<!-- Supabase Auth Modal -->
+<div id="auth-modal" class="modal-overlay" style="display: none;">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-tabs">
+        <button id="tab-login" class="active">Log In</button>
+        <button id="tab-signup">Sign Up</button>
+      </div>
+      <button id="close-modal">&times;</button>
+    </div>
+    <form id="auth-form">
+      <div class="input-group">
+        <label>Email Address</label>
+        <input type="email" id="auth-email" required placeholder="you@example.com" />
+      </div>
+      <div class="input-group">
+        <label>Password</label>
+        <input type="password" id="auth-password" required placeholder="••••••••" />
+      </div>
+      <div id="auth-error" class="auth-msg error"></div>
+      <div id="auth-success" class="auth-msg success"></div>
+      <button type="submit" id="auth-submit-btn" class="btn-submit">Log In</button>
+    </form>
+  </div>
+</div>
+
+<script>
+// Initialize Supabase Client
+const SUPABASE_URL = "https://emqfpjjbfwdhuejxdtqg.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVtcWZwampiZndkaHVlanhkdHFnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ3OTQ4NTgsImV4cCI6MjEwMDM3MDg1OH0.5jX4Kuk99khFV2K4athzDxVbo2B5Z0GCjaQAQfUkHfU";
+
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const API = "http://localhost:8000";
+const thread = document.getElementById("thread");
+const input = document.getElementById("query");
+const sendBtn = document.getElementById("send");
+const statusEl = document.getElementById("status");
+const statusText = document.getElementById("status-text");
+
+// Auth Elements
+const authBtn = document.getElementById("auth-btn");
+const signoutBtn = document.getElementById("signout-btn");
+const userProfile = document.getElementById("user-profile");
+const userEmail = document.getElementById("user-email");
+const authModal = document.getElementById("auth-modal");
+const closeModal = document.getElementById("close-modal");
+const tabLogin = document.getElementById("tab-login");
+const tabSignup = document.getElementById("tab-signup");
+const authForm = document.getElementById("auth-form");
+const authEmail = document.getElementById("auth-email");
+const authPassword = document.getElementById("auth-password");
+const authError = document.getElementById("auth-error");
+const authSuccess = document.getElementById("auth-success");
+const authSubmitBtn = document.getElementById("auth-submit-btn");
+
+let currentAuthMode = "login"; // "login" or "signup"
+let currentUser = null;
+
+// Sync Auth State & Lock/Unlock Agent Access
+async function syncAuthState() {
+  const { data: { session } } = await supabaseClient.auth.getSession();
+  if (session && session.user) {
+    currentUser = session.user;
+    authBtn.style.display = "none";
+    userProfile.style.display = "flex";
+    userEmail.textContent = session.user.email;
+    
+    // Unlock input & research button
+    input.disabled = false;
+    sendBtn.disabled = false;
+    input.placeholder = "Research a market or set of companies…";
+  } else {
+    currentUser = null;
+    authBtn.style.display = "block";
+    userProfile.style.display = "none";
+    userEmail.textContent = "";
+
+    // Lock input & research button when logged out
+    input.disabled = true;
+    sendBtn.disabled = true;
+    input.placeholder = "🔒 Please Sign In or Sign Up to access the Research Agent…";
+  }
+}
+
+// Clicking locked composer triggers Auth Modal
+document.getElementById("composer").addEventListener("click", (e) => {
+  if (!currentUser) {
+    authModal.style.display = "flex";
+    authError.style.display = "none";
+    authSuccess.style.display = "none";
+  }
+});
+
+supabaseClient.auth.onAuthStateChange((_event, session) => {
+  syncAuthState();
+});
+
+// Modal Actions
+authBtn.addEventListener("click", () => {
+  authModal.style.display = "flex";
+  authError.style.display = "none";
+  authSuccess.style.display = "none";
+});
+
+closeModal.addEventListener("click", () => {
+  authModal.style.display = "none";
+});
+
+authModal.addEventListener("click", (e) => {
+  if (e.target === authModal) authModal.style.display = "none";
+});
+
+tabLogin.addEventListener("click", () => {
+  currentAuthMode = "login";
+  tabLogin.classList.add("active");
+  tabSignup.classList.remove("active");
+  authSubmitBtn.textContent = "Log In";
+  authError.style.display = "none";
+  authSuccess.style.display = "none";
+});
+
+tabSignup.addEventListener("click", () => {
+  currentAuthMode = "signup";
+  tabSignup.classList.add("active");
+  tabLogin.classList.remove("active");
+  authSubmitBtn.textContent = "Sign Up";
+  authError.style.display = "none";
+  authSuccess.style.display = "none";
+});
+
+// Form Submission
+authForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const email = authEmail.value.trim();
+  const password = authPassword.value.trim();
+
+  authError.style.display = "none";
+  authSuccess.style.display = "none";
+  authSubmitBtn.disabled = true;
+
+  try {
+    if (currentAuthMode === "login") {
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      authSuccess.textContent = "Logged in successfully!";
+      authSuccess.style.display = "block";
+      setTimeout(() => {
+        authModal.style.display = "none";
+        authEmail.value = "";
+        authPassword.value = "";
+      }, 1000);
+    } else {
+      const { data, error } = await supabaseClient.auth.signUp({ email, password });
+      if (error) throw error;
+      authSuccess.textContent = "Account created! Check your email to confirm registration.";
+      authSuccess.style.display = "block";
+    }
+  } catch (err) {
+    authError.textContent = err.message || "Authentication failed.";
+    authError.style.display = "block";
+  } finally {
+    authSubmitBtn.disabled = false;
+  }
+});
+
+// Sign Out
+signoutBtn.addEventListener("click", async () => {
+  await supabaseClient.auth.signOut();
+  syncAuthState();
+});
+
+// Initial Health Check & Auth Sync
+syncAuthState();
+
+async function checkHealth() {
+  try {
+    const r = await fetch(API + "/health");
+    if (r.ok) {
+      statusEl.classList.add("online");
+      statusText.textContent = "Backend online · localhost:8000";
+    } else throw new Error();
+  } catch {
+    statusEl.classList.remove("online");
+    statusText.textContent = "Backend offline";
+  }
+}
+checkHealth();
+setInterval(checkHealth, 15000);
+
+function addUserMessage(text) {
+  const div = document.createElement("div");
+  div.className = "msg-user";
+  div.textContent = text;
+  thread.appendChild(div);
+  thread.scrollTop = thread.scrollHeight;
+}
+
+function addStatusMessage(text) {
+  const div = document.createElement("div");
+  div.className = "msg-status";
+  div.innerHTML = `<span class="pulse"></span> ${text}`;
+  thread.appendChild(div);
+  thread.scrollTop = thread.scrollHeight;
+  return div;
+}
+
+function renderResult(data) {
+  const card = document.createElement("div");
+  card.className = "result-card";
+
+  const report = data.report || {};
+  const verify = data.verify || {};
+  const companies = data.companies || [];
+
+  card.innerHTML = `
+    <div class="result-title">${escapeHtml(report.reportTitle || "Research Report")}</div>
+    <div class="result-meta">Generated ${new Date(data.generatedAt).toLocaleString()} · ${companies.length} companies analysed</div>
+
+    <div class="stat-row">
+      <div class="stat"><div class="num">${companies.length}</div><div class="label">Companies</div></div>
+      <div class="stat"><div class="num">${escapeHtml(verify.marketSize || "N/A")}</div><div class="label">Market Size</div></div>
+      <div class="stat"><div class="num">${escapeHtml(verify.growthRate || "N/A")}</div><div class="label">CAGR</div></div>
+      <div class="stat"><div class="num">${verify.confidenceScore ?? "N/A"}%</div><div class="label">Confidence</div></div>
+    </div>
+
+    <div class="section-title">Executive Summary</div>
+    <div class="body-text">${escapeHtml(report.executiveSummary || "—")}</div>
+
+    <div class="section-title">Market Overview</div>
+    <div class="body-text">${escapeHtml(report.marketOverview || "—")}</div>
+
+    <div class="section-title">Key Trends</div>
+    <ul class="trend-list">${(report.keyTrends || []).map(t => `<li>${escapeHtml(t)}</li>`).join("") || "<li>—</li>"}</ul>
+
+    <div class="section-title">Opportunities &amp; Challenges</div>
+    <div class="body-text"><b>Opportunities:</b> ${escapeHtml(report.opportunities || "—")}<br/><b>Challenges:</b> ${escapeHtml(report.challenges || "—")}</div>
+
+    <div class="section-title">Outlook</div>
+    <div class="body-text">${escapeHtml(report.outlook || "—")}</div>
+
+    <div class="section-title">Companies</div>
+    <div class="company-grid">
+      ${companies.map(c => `
+        <div class="company-card">
+          <div class="name">${escapeHtml(c.name || "Company")}</div>
+          <div class="field-row"><span class="field-label">Founded Year:</span> <span>${escapeHtml(c.founded || "N/A")}</span></div>
+          <div class="field-row"><span class="field-label">Location:</span> <span>${escapeHtml(c.city || "N/A")}</span></div>
+          <div class="field-row"><span class="field-label">Funding Amount:</span> <span>${escapeHtml(c.funding || "N/A")}</span></div>
+          <div class="desc-box"><b>Description:</b> ${escapeHtml(c.focus || "N/A")}</div>
+        </div>
+      `).join("")}
+    </div>
+  `;
+  thread.appendChild(card);
+  thread.scrollTop = thread.scrollHeight;
+}
+
+function escapeHtml(str) {
+  return String(str ?? "").replace(/[&<>"']/g, m => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[m]));
+}
+
+async function runResearch() {
+  if (!currentUser) {
+    authModal.style.display = "flex";
+    return;
+  }
+
+  const query = input.value.trim();
+  if (!query) return;
+  input.value = "";
+  sendBtn.disabled = true;
+
+  addUserMessage(query);
+  const statusMsg = addStatusMessage("Assembling research agents…");
+
+  try {
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    const token = session ? session.access_token : "";
+
+    const r = await fetch(API + "/research", {
+      method: "POST",
+      headers: { 
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+      },
+      body: JSON.stringify({ query, user_email: currentUser.email })
+    });
+    if (!r.ok) throw new Error("Request failed");
+    const data = await r.json();
+    statusMsg.remove();
+    renderResult(data);
+  } catch (e) {
+    statusMsg.innerHTML = `<span style="color:#d98b8b">Research failed — is the backend running?</span>`;
+  } finally {
+    sendBtn.disabled = false;
+  }
+}
+
+sendBtn.addEventListener("click", runResearch);
+input.addEventListener("keydown", e => { if (e.key === "Enter") runResearch(); });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,22 @@
+# Environments
+venv/
+ENV/
+env/
+.env
+.env.local
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# MCP Server cache & temporary files
+mcp_server/cache/
+mcp_server/__pycache__/

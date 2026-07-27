@@ -1,0 +1,12 @@
+crewai
+crewai-tools
+ollama
+langchain-ollama
+fastapi
+uvicorn
+httpx
+duckduckgo-search
+mcp
+python-dotenv
+pydantic
+supabase
