@@ -83,38 +83,63 @@
     display: flex; align-items: center; justify-content: center;
   }
   .modal-card {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 28px 32px;
-    width: 100%; max-width: 400px;
-    box-shadow: 0 16px 36px rgba(0,0,0,0.6);
+    background: linear-gradient(145deg, #16161c 0%, #0d0d10 100%);
+    border: 1px solid rgba(201, 168, 105, 0.3);
+    border-radius: 20px;
+    padding: 40px 44px;
+    width: 92%; max-width: 520px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.8), 0 0 35px rgba(201,168,105,0.08);
   }
-  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
-  .modal-tabs { display: flex; gap: 16px; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; }
+  .modal-tabs { display: flex; gap: 20px; }
   .modal-tabs button {
     background: none; border: none; color: var(--muted);
-    font-size: 16px; font-weight: 600; cursor: pointer; padding-bottom: 4px;
+    font-size: 18px; font-weight: 600; cursor: pointer; padding-bottom: 6px;
+    transition: all 0.2s ease;
   }
   .modal-tabs button.active { color: var(--gold-soft); border-bottom: 2px solid var(--gold); }
-  #close-modal { background: none; border: none; color: var(--muted); font-size: 24px; cursor: pointer; }
+  #close-modal { background: none; border: none; color: var(--muted); font-size: 26px; cursor: pointer; line-height: 1; }
   #close-modal:hover { color: var(--ivory); }
 
-  .input-group { margin-bottom: 16px; display: flex; flex-direction: column; gap: 6px; }
-  .input-group label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .input-group { margin-bottom: 20px; display: flex; flex-direction: column; gap: 8px; }
+  .input-group label { font-size: 13px; color: var(--gold-soft); text-transform: uppercase; letter-spacing: 0.6px; font-weight: 500; }
   .input-group input {
     background: var(--panel-2); border: 1px solid var(--border);
-    color: var(--ivory); padding: 12px 14px; border-radius: 8px; outline: none; font-size: 14px;
+    color: var(--ivory); padding: 14px 16px; border-radius: 10px; outline: none; font-size: 15px;
+    transition: border-color 0.2s ease;
   }
   .input-group input:focus { border-color: var(--gold); }
+  
+  /* Password Wrapper & Toggle */
+  .password-wrapper { position: relative; display: flex; align-items: center; }
+  .password-wrapper input { width: 100%; padding-right: 48px; }
+  .toggle-password-btn {
+    position: absolute; right: 12px; background: none; border: none;
+    color: var(--muted); cursor: pointer; display: flex; align-items: center;
+    padding: 4px; transition: color 0.2s ease;
+  }
+  .toggle-password-btn:hover { color: var(--gold-soft); }
+  .toggle-password-btn svg { width: 20px; height: 20px; fill: currentColor; }
+
+  /* Auth Extra Options */
+  .auth-options { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; margin-bottom: 8px; font-size: 13px; }
+  .forgot-link, .back-login-link {
+    background: none; border: none; color: var(--gold-soft); cursor: pointer;
+    font-size: 13px; font-weight: 500; padding: 0; text-decoration: underline; text-underline-offset: 3px;
+    transition: color 0.2s;
+  }
+  .forgot-link:hover, .back-login-link:hover { color: var(--gold); }
+
   .btn-submit {
     width: 100%; background: var(--gold); color: #14140f;
-    border: none; padding: 12px; border-radius: 8px; font-weight: 600; cursor: pointer; margin-top: 8px; font-size: 14px;
+    border: none; padding: 14px; border-radius: 10px; font-weight: 600; cursor: pointer; margin-top: 12px; font-size: 15px;
+    transition: background 0.2s ease;
   }
   .btn-submit:hover { background: var(--gold-soft); }
-  .auth-msg { font-size: 13px; margin: 8px 0; display: none; line-height: 1.4; border-radius: 6px; padding: 8px 10px; }
-  .auth-msg.error { color: #f87171; background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.2); }
-  .auth-msg.success { color: #4ade80; background: rgba(74,222,128,0.1); border: 1px solid rgba(74,222,128,0.2); }
+  .auth-msg { font-size: 13.5px; margin: 12px 0; display: none; line-height: 1.5; border-radius: 8px; padding: 10px 14px; }
+  .auth-msg.error { color: #f87171; background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.25); }
+  .auth-msg.success { color: #4ade80; background: rgba(74,222,128,0.1); border: 1px solid rgba(74,222,128,0.25); }
+
 
   #thread {
     flex: 1;
@@ -262,27 +287,43 @@
 <div id="auth-modal" class="modal-overlay" style="display: none;">
   <div class="modal-card">
     <div class="modal-header">
-      <div class="modal-tabs">
-        <button id="tab-login" class="active">Log In</button>
-        <button id="tab-signup">Sign Up</button>
+      <div id="modal-tabs-wrapper" class="modal-tabs">
+        <button id="tab-login" type="button" class="active">Log In</button>
+        <button id="tab-signup" type="button">Sign Up</button>
       </div>
-      <button id="close-modal">&times;</button>
+      <div id="reset-header-title" style="display: none; font-size: 18px; font-weight: 600; color: var(--gold-soft);">Reset Password</div>
+      <button id="close-modal" type="button">&times;</button>
     </div>
     <form id="auth-form">
       <div class="input-group">
         <label>Email Address</label>
         <input type="email" id="auth-email" required placeholder="you@example.com" />
       </div>
-      <div class="input-group">
+      
+      <div id="password-group" class="input-group">
         <label>Password</label>
-        <input type="password" id="auth-password" required placeholder="••••••••" />
+        <div class="password-wrapper">
+          <input type="password" id="auth-password" required placeholder="••••••••" />
+          <button id="toggle-password-btn" type="button" class="toggle-password-btn" title="Toggle password visibility">
+            <svg id="eye-icon-show" viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+            <svg id="eye-icon-hide" viewBox="0 0 24 24" style="display: none;"><path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.44-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.17c0-1.66-1.34-3-3-3l-.17.02z"/></svg>
+          </button>
+        </div>
       </div>
+
+      <div class="auth-options">
+        <button id="forgot-password-link" type="button" class="forgot-link">Forgot Password?</button>
+        <button id="back-to-login-link" type="button" class="back-login-link" style="display: none;">Back to Log In</button>
+      </div>
+
       <div id="auth-error" class="auth-msg error"></div>
       <div id="auth-success" class="auth-msg success"></div>
+      
       <button type="submit" id="auth-submit-btn" class="btn-submit">Log In</button>
     </form>
   </div>
 </div>
+
 
 <script>
 // Initialize Supabase Client
@@ -305,17 +346,75 @@ const userProfile = document.getElementById("user-profile");
 const userEmail = document.getElementById("user-email");
 const authModal = document.getElementById("auth-modal");
 const closeModal = document.getElementById("close-modal");
+const modalTabsWrapper = document.getElementById("modal-tabs-wrapper");
+const resetHeaderTitle = document.getElementById("reset-header-title");
 const tabLogin = document.getElementById("tab-login");
 const tabSignup = document.getElementById("tab-signup");
 const authForm = document.getElementById("auth-form");
 const authEmail = document.getElementById("auth-email");
+const passwordGroup = document.getElementById("password-group");
 const authPassword = document.getElementById("auth-password");
+const togglePasswordBtn = document.getElementById("toggle-password-btn");
+const eyeIconShow = document.getElementById("eye-icon-show");
+const eyeIconHide = document.getElementById("eye-icon-hide");
+const forgotPasswordLink = document.getElementById("forgot-password-link");
+const backToLoginLink = document.getElementById("back-to-login-link");
 const authError = document.getElementById("auth-error");
 const authSuccess = document.getElementById("auth-success");
 const authSubmitBtn = document.getElementById("auth-submit-btn");
 
-let currentAuthMode = "login"; // "login" or "signup"
+let currentAuthMode = "login"; // "login", "signup", or "reset"
 let currentUser = null;
+
+// Password Show / Hide Toggle
+togglePasswordBtn.addEventListener("click", () => {
+  const isPassword = authPassword.type === "password";
+  authPassword.type = isPassword ? "text" : "password";
+  eyeIconShow.style.display = isPassword ? "none" : "block";
+  eyeIconHide.style.display = isPassword ? "block" : "none";
+});
+
+// Switch Auth View Helpers
+function switchAuthMode(mode) {
+  currentAuthMode = mode;
+  authError.style.display = "none";
+  authSuccess.style.display = "none";
+
+  if (mode === "login") {
+    modalTabsWrapper.style.display = "flex";
+    resetHeaderTitle.style.display = "none";
+    tabLogin.classList.add("active");
+    tabSignup.classList.remove("active");
+    passwordGroup.style.display = "flex";
+    authPassword.required = true;
+    forgotPasswordLink.style.display = "block";
+    backToLoginLink.style.display = "none";
+    authSubmitBtn.textContent = "Log In";
+  } else if (mode === "signup") {
+    modalTabsWrapper.style.display = "flex";
+    resetHeaderTitle.style.display = "none";
+    tabSignup.classList.add("active");
+    tabLogin.classList.remove("active");
+    passwordGroup.style.display = "flex";
+    authPassword.required = true;
+    forgotPasswordLink.style.display = "none";
+    backToLoginLink.style.display = "none";
+    authSubmitBtn.textContent = "Sign Up";
+  } else if (mode === "reset") {
+    modalTabsWrapper.style.display = "none";
+    resetHeaderTitle.style.display = "block";
+    passwordGroup.style.display = "none";
+    authPassword.required = false;
+    forgotPasswordLink.style.display = "none";
+    backToLoginLink.style.display = "block";
+    authSubmitBtn.textContent = "Send Reset Link";
+  }
+}
+
+tabLogin.addEventListener("click", () => switchAuthMode("login"));
+tabSignup.addEventListener("click", () => switchAuthMode("signup"));
+forgotPasswordLink.addEventListener("click", () => switchAuthMode("reset"));
+backToLoginLink.addEventListener("click", () => switchAuthMode("login"));
 
 // Sync Auth State & Lock/Unlock Agent Access
 async function syncAuthState() {
@@ -347,8 +446,7 @@ async function syncAuthState() {
 document.getElementById("composer").addEventListener("click", (e) => {
   if (!currentUser) {
     authModal.style.display = "flex";
-    authError.style.display = "none";
-    authSuccess.style.display = "none";
+    switchAuthMode("login");
   }
 });
 
@@ -359,8 +457,7 @@ supabaseClient.auth.onAuthStateChange((_event, session) => {
 // Modal Actions
 authBtn.addEventListener("click", () => {
   authModal.style.display = "flex";
-  authError.style.display = "none";
-  authSuccess.style.display = "none";
+  switchAuthMode("login");
 });
 
 closeModal.addEventListener("click", () => {
@@ -369,24 +466,6 @@ closeModal.addEventListener("click", () => {
 
 authModal.addEventListener("click", (e) => {
   if (e.target === authModal) authModal.style.display = "none";
-});
-
-tabLogin.addEventListener("click", () => {
-  currentAuthMode = "login";
-  tabLogin.classList.add("active");
-  tabSignup.classList.remove("active");
-  authSubmitBtn.textContent = "Log In";
-  authError.style.display = "none";
-  authSuccess.style.display = "none";
-});
-
-tabSignup.addEventListener("click", () => {
-  currentAuthMode = "signup";
-  tabSignup.classList.add("active");
-  tabLogin.classList.remove("active");
-  authSubmitBtn.textContent = "Sign Up";
-  authError.style.display = "none";
-  authSuccess.style.display = "none";
 });
 
 // Form Submission
@@ -410,10 +489,17 @@ authForm.addEventListener("submit", async (e) => {
         authEmail.value = "";
         authPassword.value = "";
       }, 1000);
-    } else {
+    } else if (currentAuthMode === "signup") {
       const { data, error } = await supabaseClient.auth.signUp({ email, password });
       if (error) throw error;
       authSuccess.textContent = "Account created! Check your email to confirm registration.";
+      authSuccess.style.display = "block";
+    } else if (currentAuthMode === "reset") {
+      const { data, error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin
+      });
+      if (error) throw error;
+      authSuccess.textContent = "Password reset link sent! Check your email inbox.";
       authSuccess.style.display = "block";
     }
   } catch (err) {
@@ -423,6 +509,7 @@ authForm.addEventListener("submit", async (e) => {
     authSubmitBtn.disabled = false;
   }
 });
+
 
 // Sign Out
 signoutBtn.addEventListener("click", async () => {
