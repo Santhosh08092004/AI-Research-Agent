@@ -1,0 +1,2 @@
+# Ignore requirements.txt so Netlify skips Python dependency installation
+requirements.txt

@@ -3,11 +3,13 @@
   command = "echo 'Static frontend build ready'"
 
 [build.environment]
-  PIP_REQUIREMENTS_PATH = ""
+  PIP_REQUIREMENTS_PATH = "/dev/null"
+  PYTHON_VERSION = ""
 
 [[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200
+
 
 
