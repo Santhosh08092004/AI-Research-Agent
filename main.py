@@ -3,8 +3,8 @@ import traceback
 from datetime import datetime
 from dotenv import load_dotenv
 
-load_dotenv(".env.local")
-load_dotenv()
+load_dotenv(".env.local", override=True)
+load_dotenv(override=True)
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -13,6 +13,7 @@ from pydantic import BaseModel
 
 from crew import run_research_crew
 from utils import safe_json
+
 
 app = FastAPI(title="AI Research Agent API", version="2.0.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
@@ -111,9 +112,22 @@ def parse_crew_output(task_outputs: dict, query: str) -> dict:
                         if is_recent_query and any(lc in low_name for lc in LEGACY_CORPS):
                             continue # Exclude legacy mega-corps when asking for recent 6-month startups
                         
-                        f_year = sanitize(item.get("founded") or item.get("founding_year") or item.get("year"), "N/A")
-                        if is_recent_query and (f_year == "N/A" or f_year == "" or (f_year.isdigit() and int(f_year) < 2020)):
-                            f_year = "2024 (Recent)"
+                        f_year_val = item.get("founded") or item.get("founding_year") or item.get("year")
+                        if isinstance(f_year_val, int):
+                            f_year_str = str(f_year_val)
+                        else:
+                            f_year_str = sanitize(str(f_year_val or ""), "N/A")
+
+                        if is_recent_query:
+                            if f_year_str in ("N/A", "", "None"):
+                                f_year_str = "2024 (Recent)"
+                            elif isinstance(f_year_val, int) and f_year_val < 2020:
+                                f_year_str = "2024 (Recent)"
+                            elif isinstance(f_year_str, str) and f_year_str.isdigit() and int(f_year_str) < 2020:
+                                f_year_str = "2024 (Recent)"
+
+                        f_year = f_year_str
+
 
                         c_obj = {
                             "name": clean_name,
@@ -259,6 +273,36 @@ def parse_crew_output(task_outputs: dict, query: str) -> dict:
     return {"companies": companies, "verify": verify, "report": report, "slides": slides}
 
 
+def save_to_supabase(response_data: dict, user_email: str = None):
+    try:
+        sup_url = os.getenv("NEXT_PUBLIC_SUPABASE_URL")
+        sup_key = os.getenv("SUPABASE_SERVICE_ROLE_KEY") or os.getenv("NEXT_PUBLIC_SUPABASE_ANON_KEY")
+        if not sup_url or not sup_key:
+            return
+        
+        endpoint = f"{sup_url.rstrip('/')}/rest/v1/research_reports"
+        headers = {
+            "apikey": sup_key,
+            "Authorization": f"Bearer {sup_key}",
+            "Content-Type": "application/json",
+            "Prefer": "return=minimal"
+        }
+        payload = {
+            "query": response_data.get("query"),
+            "user_email": user_email,
+            "companies": response_data.get("companies"),
+            "report": response_data.get("report"),
+            "slides": response_data.get("slides"),
+            "verify": response_data.get("verify"),
+            "stats": response_data.get("stats")
+        }
+        import httpx
+        r = httpx.post(endpoint, headers=headers, json=payload, timeout=5.0)
+        print(f"[SUPABASE SAVE] Status: {r.status_code}")
+    except Exception as err:
+        print(f"[SUPABASE SAVE ERROR] {err}")
+
+
 # ── routes ────────────────────────────────────────────────────────────────────
 
 @app.get("/")
@@ -293,6 +337,10 @@ def research(req: ResearchRequest):
         }
 
         _cache["last"] = {"query": req.query, "parsed": parsed, "response": response_data}
+        
+        # Save to Supabase DB automatically
+        save_to_supabase(response_data, req.user_email)
+
         return JSONResponse(content=response_data)
 
     except Exception as e:
@@ -301,6 +349,9 @@ def research(req: ResearchRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
+    port = int(os.getenv("PORT", 8000))
+    uvicorn.run("main:app", host="0.0.0.0", port=port)
+

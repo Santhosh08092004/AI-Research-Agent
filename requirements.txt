@@ -10,3 +10,5 @@ mcp
 python-dotenv
 pydantic
 supabase
+litellm
+

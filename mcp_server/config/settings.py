@@ -8,6 +8,10 @@ class Settings(BaseModel):
     """
     app_name: str = Field(default="Antigravity Custom MCP Server")
     environment: str = Field(default_factory=lambda: os.getenv("ENVIRONMENT", "production"))
+    host: str = Field(default_factory=lambda: os.getenv("MCP_HOST", "0.0.0.0"))
+    port: int = Field(default_factory=lambda: int(os.getenv("PORT", os.getenv("MCP_PORT", "8000"))))
+
+    transport: str = Field(default_factory=lambda: os.getenv("MCP_TRANSPORT", "sse"))
     http_timeout: float = Field(default=10.0)
     max_connections: int = Field(default=100)
     max_keepalive_connections: int = Field(default=20)
@@ -18,3 +22,4 @@ class Settings(BaseModel):
 def get_settings() -> Settings:
     """Returns a cached singleton configuration object."""
     return Settings()
+

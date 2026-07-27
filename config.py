@@ -1,13 +1,22 @@
+import os
 from crewai import LLM
 
 def get_llm():
     """
-    Returns a CrewAI LLM instance using Ollama (local, free).
-    Make sure Ollama is running: `ollama serve`
-    And model is pulled: `ollama pull llama3`
+    Returns a CrewAI LLM instance strictly using Groq.
     """
+    groq_key = os.getenv("GROQ_API_KEY")
+    if not groq_key:
+        raise ValueError(
+            "GROQ_API_KEY environment variable is missing! "
+            "Please paste your Groq API key in .env.local as GROQ_API_KEY=your_key_here"
+        )
+    
+    model_name = os.getenv("GROQ_MODEL", "groq/llama-3.3-70b-versatile")
     return LLM(
-        model="ollama/llama3.2:1b",
-        base_url="http://localhost:11434",
+        model=model_name,
+        api_key=groq_key,
         temperature=0.3,
     )
+
+

@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: ai-research-agent-backend
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+
+  - type: web
+    name: ai-research-agent-mcp-server
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: python mcp_server/main.py
+    envVars:
+      - key: GROQ_API_KEY
+        sync: false
+      - key: MCP_TRANSPORT
+        value: sse
+
