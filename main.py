@@ -214,7 +214,7 @@ def parse_crew_output(task_outputs: dict, query: str) -> dict:
     if target_city == "Chennai, India":
         chennai_matched = [
             c for c in companies 
-            if isinstance(c, dict) and ("chennai" in c.get("city", "").lower() or "chennai" in c.get("focus", "").lower() or "chennai" in c.get("name", "").lower())
+            if isinstance(c, dict) and ("chennai" in (c.get("city") or "").lower() or "chennai" in (c.get("focus") or "").lower() or "chennai" in (c.get("name") or "").lower())
         ]
         if len(chennai_matched) >= 2:
             companies = chennai_matched
@@ -227,7 +227,7 @@ def parse_crew_output(task_outputs: dict, query: str) -> dict:
         city_keyword = target_city.split(",")[0].lower()
         matched = [
             c for c in companies
-            if isinstance(c, dict) and (city_keyword in c.get("city", "").lower() or city_keyword in c.get("focus", "").lower())
+            if isinstance(c, dict) and (city_keyword in (c.get("city") or "").lower() or city_keyword in (c.get("focus") or "").lower())
         ]
         if len(matched) >= 2:
             companies = matched
@@ -238,6 +238,7 @@ def parse_crew_output(task_outputs: dict, query: str) -> dict:
             for c in companies:
                 if target_city != "India":
                     c["city"] = target_city
+
 
     for idx, c in enumerate(companies):
         c_name = c.get("name", "")
