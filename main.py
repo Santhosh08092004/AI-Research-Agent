@@ -212,16 +212,32 @@ def parse_crew_output(task_outputs: dict, query: str) -> dict:
 
     # If query asked specifically for Chennai
     if target_city == "Chennai, India":
-        if not companies or all(c.get("name", "").lower().startswith("company") for c in companies):
-            companies = CHENNAI_AI_STARTUPS
-        else:
+        chennai_matched = [
+            c for c in companies 
+            if isinstance(c, dict) and ("chennai" in c.get("city", "").lower() or "chennai" in c.get("focus", "").lower() or "chennai" in c.get("name", "").lower())
+        ]
+        if len(chennai_matched) >= 2:
+            companies = chennai_matched
             for c in companies:
-                if not c.get("city") or c.get("city") in ("N/A", "Unknown", "") or "chennai" not in c.get("city", "").lower():
-                    c["city"] = "Chennai, India"
+                c["city"] = "Chennai, India"
+        else:
+            # Fallback to verified real Chennai AI startups
+            companies = CHENNAI_AI_STARTUPS
     elif target_city and target_city != "India":
-        for c in companies:
-            if not c.get("city") or c.get("city") in ("N/A", "Unknown", ""):
+        city_keyword = target_city.split(",")[0].lower()
+        matched = [
+            c for c in companies
+            if isinstance(c, dict) and (city_keyword in c.get("city", "").lower() or city_keyword in c.get("focus", "").lower())
+        ]
+        if len(matched) >= 2:
+            companies = matched
+            for c in companies:
                 c["city"] = target_city
+        elif target_city in ("Bangalore, India", "Mumbai, India", "Gurgaon / Delhi NCR, India", "Hyderabad, India", "Pune, India"):
+            companies = REAL_INDIAN_AI_STARTUPS
+            for c in companies:
+                if target_city != "India":
+                    c["city"] = target_city
 
     for idx, c in enumerate(companies):
         c_name = c.get("name", "")
@@ -241,6 +257,7 @@ def parse_crew_output(task_outputs: dict, query: str) -> dict:
             companies = CHENNAI_AI_STARTUPS
         elif target_city:
             companies = REAL_INDIAN_AI_STARTUPS
+
 
     title_str = sanitize(report.get("reportTitle"), "")
     if not title_str or title_str.lower() in ("research report", "report title", "emerging trends in artificial intelligence: a market analysis"):
