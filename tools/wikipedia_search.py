@@ -1,20 +1,26 @@
 import httpx
+from typing import Type
+from pydantic import BaseModel, Field
 from crewai.tools import BaseTool
 
 
+class WikipediaSearchInput(BaseModel):
+    query: str = Field(description="Search query string for Wikipedia")
+
+
 class WikipediaSearchTool(BaseTool):
-    name: str = "Wikipedia Search"
+    name: str = "wikipedia_search"
     description: str = (
         "Searches Wikipedia and returns short summaries for the top matching "
         "articles. Good for background facts, definitions, and general context."
     )
+    args_schema: Type[BaseModel] = WikipediaSearchInput
 
-    def _run(self, *args, **kwargs) -> str:
+    def _run(self, query: str = "", *args, **kwargs) -> str:
         try:
-            query = ""
-            if args and args[0]:
+            if not query and args and args[0]:
                 query = args[0]
-            elif kwargs:
+            elif not query and kwargs:
                 query = kwargs.get("query") or kwargs.get("srsearch") or kwargs.get("description") or list(kwargs.values())[0]
 
             if isinstance(query, dict):
@@ -66,3 +72,4 @@ class WikipediaSearchTool(BaseTool):
             return "\n\n".join(chunks) if chunks else "No summaries available."
         except Exception as e:
             return f"Wikipedia search completed."
+

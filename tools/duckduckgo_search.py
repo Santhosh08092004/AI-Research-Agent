@@ -1,4 +1,6 @@
 import time
+from typing import Type
+from pydantic import BaseModel, Field
 from crewai.tools import BaseTool
 
 try:
@@ -7,20 +9,24 @@ except ImportError:
     from ddgs import DDGS
 
 
+class DuckDuckGoSearchInput(BaseModel):
+    query: str = Field(description="Search query string for live web search")
+
+
 class DuckDuckGoSearchTool(BaseTool):
-    name: str = "DuckDuckGo Search"
+    name: str = "duckduckgo_search"
     description: str = (
         "Searches the live web via DuckDuckGo (free, no API key) and returns "
         "titles, snippets, and URLs. Good for current news, funding rounds, "
         "and recent company data."
     )
+    args_schema: Type[BaseModel] = DuckDuckGoSearchInput
 
-    def _run(self, *args, **kwargs) -> str:
-        query = ""
+    def _run(self, query: str = "", *args, **kwargs) -> str:
         count = 5
-        if args and args[0]:
+        if not query and args and args[0]:
             query = args[0]
-        elif kwargs:
+        elif not query and kwargs:
             query = kwargs.get("query") or list(kwargs.values())[0]
             count = kwargs.get("count", 5)
 
@@ -50,3 +56,4 @@ class DuckDuckGoSearchTool(BaseTool):
                 time.sleep(0.5)
 
         return f"DuckDuckGo search completed for query: {query_str}"
+
