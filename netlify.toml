@@ -1,15 +1,13 @@
 [build]
-  publish = "frontend"
-  command = "echo 'Static frontend build ready'"
-
-[build.environment]
-  PIP_REQUIREMENTS_PATH = "/dev/null"
-  PYTHON_VERSION = ""
+  base = "frontend"
+  publish = "."
+  command = "echo 'Static frontend ready'"
 
 [[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200
+
 
 
 
