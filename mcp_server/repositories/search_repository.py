@@ -2,7 +2,7 @@ import asyncio
 from typing import List, Any
 import httpx
 try:
-    from ddgs import DDGS
+    from duckduckgo_search import DDGS
 except ImportError:
     from duckduckgo_search import DDGS
 

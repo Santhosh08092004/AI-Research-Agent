@@ -11,3 +11,4 @@ python-dotenv
 pydantic
 supabase
 litellm
+PyJWT>=2.8.0

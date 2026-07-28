@@ -41,6 +41,7 @@ class ToolRegistry:
         """
         Dynamically mount all registered BaseMCPTool instances onto a FastMCP server instance.
         """
+        import inspect
         for name, tool in self._tools.items():
             # Bind loop variable cleanly via default parameter
             def _create_wrapper(t: BaseMCPTool) -> Callable[..., Any]:
@@ -52,6 +53,19 @@ class ToolRegistry:
                 
                 wrapper.__name__ = t.name
                 wrapper.__doc__ = t.description
+                if hasattr(t, "args_schema") and t.args_schema:
+                    sig_params = []
+                    for f_name, f_info in t.args_schema.model_fields.items():
+                        default = inspect.Parameter.empty if f_info.is_required() else f_info.default
+                        sig_params.append(
+                            inspect.Parameter(
+                                name=f_name,
+                                kind=inspect.Parameter.POSITIONAL_OR_KEYWORD,
+                                default=default,
+                                annotation=f_info.annotation or str
+                            )
+                        )
+                    wrapper.__signature__ = inspect.Signature(parameters=sig_params)
                 return wrapper
 
             fn = _create_wrapper(tool)

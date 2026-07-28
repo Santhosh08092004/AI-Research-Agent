@@ -6,7 +6,7 @@ from crewai.tools import BaseTool
 try:
     from duckduckgo_search import DDGS
 except ImportError:
-    from ddgs import DDGS
+    from duckduckgo_search import DDGS  # Fallback import
 
 
 class DuckDuckGoSearchInput(BaseModel):
@@ -37,23 +37,20 @@ class DuckDuckGoSearchTool(BaseTool):
         if not query_str or query_str.startswith("{"):
             return "No valid query provided."
 
-        backends = ["api", "html", "lite"]
-        for backend in backends:
-            try:
-                with DDGS() as ddgs:
-                    results = list(ddgs.text(query_str, max_results=count, backend=backend))
-                    if results:
-                        chunks = []
-                        for r in results[:count]:
-                            title = r.get('title', '')
-                            body = r.get('body', '')
-                            href = r.get('href', '')
-                            if title and body:
-                                chunks.append(f"{title}: {body} (URL: {href})")
-                        if chunks:
-                            return "\n\n".join(chunks)
-            except Exception:
-                time.sleep(0.5)
+        try:
+            with DDGS() as ddgs:
+                results = list(ddgs.text(query_str, max_results=count))
+                if results:
+                    chunks = []
+                    for r in results[:count]:
+                        title = r.get('title', '')
+                        body = r.get('body', '')
+                        href = r.get('href', '')
+                        if title and body:
+                            chunks.append(f"{title}: {body} (URL: {href})")
+                    if chunks:
+                        return "\n\n".join(chunks)
+        except Exception:
+            pass
 
         return f"DuckDuckGo search completed for query: {query_str}"
-

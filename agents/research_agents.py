@@ -16,9 +16,9 @@ def make_agents():
 
     web_search_agent = Agent(
         role="Web Research Specialist",
-        goal="Find accurate, up-to-date information about companies and markets using Wikipedia and DuckDuckGo Search.",
-        backstory="A meticulous researcher who cross-references multiple sources before reporting facts.",
-        tools=[WikipediaSearchTool(), DuckDuckGoSearchTool()],
+        goal="Find accurate, up-to-date information directly answering user queries using duckduckgo_search and wikipedia_search tools.",
+        backstory="A meticulous research assistant who uses live web search to find exact facts and locations before answering questions.",
+        tools=[DuckDuckGoSearchTool(), WikipediaSearchTool()],
         llm=llm,
         verbose=True,
     )
